@@ -1,0 +1,6 @@
+### 6.8 Module: Data Validation
+- **Reconciliation block** (Section 8.3).
+- **Issue summary** (counts by type) and a **detailed issues table** with columns: Issue Type, Severity (High / Medium / Low / Info), Source (Alpha / YAKAP), Source Row, Name, Details, Suggested Action, Status (Open / Resolved / Dismissed).
+- Issue types: Uncertain match; Duplicate registration (not counted); Conflicting enrollment records; Duplicate name in Alpha List; Duplicate within unmatched registrations; Qualifier on Alpha only (info); Facility for verification; Facility name variants; Member PIN not unique / 11-digit PINs; Alpha **duplicate Badge Number** (High) / blank Badge Number on a non-NUP rank (Medium; blank on NUP is Info only, 6.2) / blank Sub Unit / PStatus mix; Dependent whose principal no longer resolves after a re-import; Dependent that also resembles an Alpha personnel record; Missing/ambiguous Yes/No values; Alpha list lacking birthdate/sex (limitation note).
+- Each row links to the record in its module. Users can mark issues Resolved/Dismissed with a note (informational types default to Dismissed-able). Resolved/dismissed state persists across re-imports where the issue key is identical.
+- Filters by severity/type/status; export.

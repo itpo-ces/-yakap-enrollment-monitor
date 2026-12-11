@@ -1,0 +1,9 @@
+# NEVER commit personnel / PhilHealth data
+local-data/*
+!local-data/.gitkeep
+*.xlsx
+*.xls
+*.csv
+*backup*.json
+node_modules/
+dist/
