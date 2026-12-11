@@ -2,20 +2,26 @@ const moduleIcons = {
   datasets: '▦', import: '↑', summary: '◫', matched: '✓', 'not-in-alpha': '!', 'not-in-yakap': '?',
   dependents: '◇', facilities: '+', validation: '▣', settings: '⚙'
 };
+const countedRoutes = new Set(['matched', 'not-in-alpha', 'not-in-yakap', 'dependents', 'validation']);
 
 export function shellMarkup() {
   const navigation = routes.map(([id, label]) => `<a href="#/${id}" data-route="${id}">
-    <span class="nav-icon" aria-hidden="true">${moduleIcons[id]}</span><span>${label}</span></a>`).join('');
+    <span class="nav-icon" aria-hidden="true">${moduleIcons[id]}</span><span>${label}</span>
+    ${countedRoutes.has(id) ? '<span class="nav-count" data-count>—</span>' : ''}</a>`).join('');
   return `<a class="skip-link" href="#main-content">Skip to content</a>
     <div class="app-shell">
       <aside class="sidebar" id="sidebar"><a href="#/summary" class="brand">
         <span class="brand-mark" aria-hidden="true">Y</span><span>YAKAP Monitor</span></a>
         <nav aria-label="Main navigation">${navigation}</nav></aside>
       <div class="workspace"><header class="topbar">
-        <button class="icon-button menu-button" id="menu-button" aria-label="Open navigation" aria-controls="sidebar">☰</button>
+        <button class="icon-button menu-button" id="menu-button" aria-label="Open navigation"
+          aria-controls="sidebar" aria-expanded="false">☰</button>
         <label class="dataset-switcher"><span class="sr-only">Active dataset</span>
+          <input id="dataset-search" type="search" placeholder="Search datasets" aria-label="Search datasets" hidden>
           <select id="dataset-switcher"><option value="">No dataset selected</option></select></label>
         <button class="button compact" data-new-dataset>New dataset</button>
+        <button class="button compact ghost" id="refresh-report">Refresh data</button>
+        <button class="button compact ghost" id="auto-refresh-toggle">Auto-refresh: On</button>
         <span class="sync-status"><span class="status-dot"></span>No pending data</span>
         <label class="theme-control"><span class="sr-only">Theme</span><select id="theme-select">
           <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
@@ -27,7 +33,8 @@ export function shellMarkup() {
         <a href="#/not-in-alpha"><span>!</span>Review</a><a href="#/datasets"><span>▦</span>More</a>
       </nav></div>
     </div>
-    <dialog id="dataset-dialog"></dialog><div id="announcer" class="sr-only" aria-live="polite"></div>
+    <dialog id="dataset-dialog" aria-label="Dataset actions"></dialog>
+    <dialog id="refresh-dialog" aria-label="Refresh report"></dialog><div id="announcer" class="sr-only" aria-live="polite"></div>
     <div id="notices" class="notices"></div>`;
 }
 

@@ -6,8 +6,15 @@
     "spec:split": "node scripts/split-specs.mjs",
     "tokens": "node scripts/token-report.mjs",
     "guard:data": "node scripts/guard-data.mjs",
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
     "test:ref": "node tests/reference.local.mjs",
+    "test:e2e": "playwright test",
     "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
   }
 }

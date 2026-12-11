@@ -38,7 +38,7 @@ export function normalizeAlphaRecord(row, index) {
     ...row, id: row.id || `a:${srcRow}`, srcRow, badge: String(row.badge ?? ''),
     nLast: cleaned[0], nFirst: cleaned[1], nMiddle: cleaned[2], nQual,
     key: [cleaned[0], cleaned[1], cleaned[2]].join('|'),
-    ckey: `${cleaned[0]}${cleaned[1]}${cleaned[2]}`
+    ckey: `${cleaned[0]}${cleaned[1]}${cleaned[2]}`.replace(/\s/g, '')
   };
 }
 
@@ -51,6 +51,6 @@ export function normalizeYakapRecord(row, index) {
     fpeStd: normalizeYesNo(row.withFpe ?? row.fpeStd),
     facilityNorm: normalizeName(row.facility), nLast: cleaned[0], nFirst: cleaned[1],
     nMiddle: cleaned[2], nQual: qualifier, key: [cleaned[0], cleaned[1], cleaned[2]].join('|'),
-    ckey: `${cleaned[0]}${cleaned[1]}${cleaned[2]}`
+    ckey: `${cleaned[0]}${cleaned[1]}${cleaned[2]}`.replace(/\s/g, '')
   };
 }

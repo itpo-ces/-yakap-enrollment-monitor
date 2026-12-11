@@ -66,6 +66,26 @@ test('selects one duplicate primary and flags conflicting enrollment', () => {
   assert.ok(result.conflicts.length);
 });
 
+test('indexed matcher preserves compact, fuzzy and similar-name tiers', () => {
+  const alpha = [
+    normalizeAlphaRecord({ lastName: 'DE LA CRUZ', firstName: 'MARIA', middleName: 'SANTOS', badge: '1' }, 2),
+    normalizeAlphaRecord({ lastName: 'REYES', firstName: 'JONATHAN', middleName: 'M', badge: '2' }, 3),
+    normalizeAlphaRecord({ lastName: 'FLORES', firstName: 'ANA', middleName: 'LUNA', badge: '3' }, 4),
+    normalizeAlphaRecord({ lastName: 'GARCIA', firstName: 'SOFIA', middleName: 'ISABEL', badge: '4' }, 5)
+  ];
+  const yakap = [
+    normalizeYakapRecord({ lastName: 'DELACRUZ', firstName: 'MARIA', middleName: 'SANTOS' }, 2),
+    normalizeYakapRecord({ lastName: 'REYES', firstName: 'JONATAN', middleName: 'M' }, 3),
+    normalizeYakapRecord({ lastName: 'LUNA', firstName: 'ANA', middleName: 'FLORES' }, 4),
+    normalizeYakapRecord({ lastName: 'GARXIA', firstName: 'SOFFA', middleName: 'ISABELL' }, 5)
+  ];
+  const progress = [];
+  const result = matchRecords(alpha, yakap, { onProgress: value => progress.push(value) });
+  assert.deepEqual(result.uncertain.map(item => item.tier), ['T7', 'T8', 'T9']);
+  assert.equal(result.confirmed[0].tier, 'T2');
+  assert.deepEqual(progress, [28, 80]);
+});
+
 test('calculations exclude uncertain registrations and Class C from C/D', () => {
   const alpha = [
     normalizeAlphaRecord({ lastName: 'A', firstName: 'ONE', middleName: 'M', badge: '1' }, 2),

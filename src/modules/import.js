@@ -2,6 +2,8 @@ import { fieldDefinitions, detectColumnMap, importHash, parseWorkbook, requiredF
 import { normalizeAlphaRecord, normalizeYakapRecord } from '../engine/normalizer.js';
 import { createProcessingWorker } from '../engine/processor.js';
 import { hasDatasetImports, saveDataset, saveProcessedData } from '../storage/database.js';
+import { getDatasetSettings } from '../storage/workspace.js';
+import { getProcessedData } from '../storage/database.js';
 
 let activeImportDatabase;
 let activeImportDataset;
@@ -24,7 +26,7 @@ export function importPage(importDataset) {
       <progress id="process-progress" max="100" value="0" hidden></progress>
       <div class="actions"><button class="button ghost" id="cancel-process" hidden>Cancel</button>
       <button class="button primary" id="process-files" disabled>Process</button></div></div>
-    <dialog id="mapping-dialog"></dialog>`;
+    <dialog id="mapping-dialog" aria-label="Import mapping"></dialog>`;
 }
 
 function dropZone(kind, title) {
@@ -132,7 +134,11 @@ async function processFiles() {
   const button = document.querySelector('#process-files');
   button.disabled = true;
   try {
-    if (await hasDatasetImports(activeImportDatabase, activeImportDataset.datasetId) && !await confirmReplacement()) return;
+    let replacement = 'replace';
+    if (await hasDatasetImports(activeImportDatabase, activeImportDataset.datasetId)) {
+      replacement = await confirmReplacement();
+      if (replacement === 'cancel') return;
+    }
     const updated = validatedDataset();
     await saveDataset(activeImportDatabase, updated);
     activeImportDataset = updated;
@@ -141,24 +147,37 @@ async function processFiles() {
     const yakap = rowsFromMatrix(selected.yakap.parsed.matrix, selected.yakap.map)
       .map((row, index) => normalizeYakapRecord({ ...row }, index + 2));
     beginProgress();
+    const [settings, stored] = await Promise.all([
+      getDatasetSettings(activeImportDatabase, activeImportDataset.datasetId),
+      getProcessedData(activeImportDatabase, activeImportDataset.datasetId)
+    ]);
     const result = await runWorker({
       alpha, yakap, prescribedStrength: updated.prescribedStrength,
-      thresholds: { firstNameThreshold: 85, wholeNameThreshold: 85, yakapBadgeColumn: selected.yakap.map.badge !== undefined }
+      thresholds: { ...settings.thresholds, yakapBadgeColumn: selected.yakap.map.badge !== undefined },
+      rules: stored.facilityRules, noBadgeRanks: settings.noBadgeRanks
     });
     const importRecords = [selected.alpha, selected.yakap].map(item => ({
       kind: item.kind, fileName: item.file.name, size: item.file.size, hash: item.hash,
       rows: rowsFromMatrix(item.parsed.matrix, item.map).length, importedAt: item.importedAt, columnMap: item.map
     }));
-    await saveProcessedData(activeImportDatabase, activeImportDataset.datasetId, importRecords, result);
+    await saveProcessedData(activeImportDatabase, activeImportDataset.datasetId, importRecords, result,
+      replacement === 'keep');
     activeImportDataset = {
       ...updated,
-      kpi: { records: alpha.length + yakap.length, enrolledPercent: `${result.report.F.toFixed(2)}%` }
+      kpi: {
+        records: alpha.length + yakap.length, C: result.report.C, D: result.report.D,
+        E: result.report.E, F: result.report.F, G: result.report.G, H: result.report.H,
+        enrolledPercent: `${result.report.F.toFixed(2)}%`,
+        status: result.reconciliation.passed ? 'Valid' : 'Check failed'
+      }
     };
     await saveDataset(activeImportDatabase, activeImportDataset);
     await navigator.storage?.persist?.();
     finishProgress(result.report, result.reconciliation);
-    window.dispatchEvent(new CustomEvent('dataset-changed', { detail: activeImportDataset.datasetId }));
     showCompletionNotice(result.report);
+    window.dispatchEvent(new CustomEvent('dataset-changed', {
+      detail: { datasetId: activeImportDataset.datasetId, preserveContent: true }
+    }));
   } catch (error) {
     finishError(error);
   } finally {
@@ -190,7 +209,8 @@ function confirmReplacement() {
       <button class="button secondary" value="keep">Replace & keep decisions</button>
       <button class="button primary" value="replace">Replace</button></div></form>`;
   dialog.showModal();
-  return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue !== '' && dialog.returnValue !== 'cancel'), { once: true }));
+  return new Promise(resolve => dialog.addEventListener('close', () =>
+    resolve(dialog.returnValue || 'cancel'), { once: true }));
 }
 
 function validatedDataset() {
