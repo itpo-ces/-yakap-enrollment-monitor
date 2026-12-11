@@ -5,6 +5,9 @@
   "scripts": {
     "spec:split": "node scripts/split-specs.mjs",
     "tokens": "node scripts/token-report.mjs",
-    "guard:data": "node scripts/guard-data.mjs"
+    "guard:data": "node scripts/guard-data.mjs",
+    "test": "node --test",
+    "test:ref": "node tests/reference.local.mjs",
+    "build": "node scripts/build.mjs"
   }
 }
