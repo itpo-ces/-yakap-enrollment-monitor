@@ -19,3 +19,6 @@ Project: YAKAP Enrollment Monitor. One self-contained `index.html`, vanilla JS +
 - No explanations, summaries or restating the task. After work: list changed files + test result, max 5 lines.
 - Run tests in the terminal; show me only failing lines.
 - One phase per chat. If context is getting long, tell me to start a new chat.
+
+## Resuming
+- `docs/PROGRESS.md` is the only memory between chats. Read it first, update it last. One phase per chat.
