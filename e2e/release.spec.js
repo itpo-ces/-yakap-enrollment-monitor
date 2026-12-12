@@ -1,6 +1,57 @@
 import { expect, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
 
+test('adds search to long dropdowns', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/#\/datasets$/);
+  await expect(page.getByRole('heading', { name: 'No datasets yet' })).toBeVisible();
+  await expect(page.locator('#menu-button')).toHaveAttribute('aria-label', 'Collapse sidebar');
+  await page.setViewportSize({ width: 1058, height: 800 });
+  await expect.poll(() => page.locator('.topbar').evaluate(node =>
+    node.scrollWidth <= node.clientWidth)).toBe(true);
+  await expect.poll(() => page.locator('#sidebar nav').evaluate(node =>
+    node.scrollWidth <= node.clientWidth)).toBe(true);
+  await page.locator('#menu-button').click();
+  await expect(page.locator('.app-shell')).toHaveClass(/sidebar-collapsed/);
+  await expect(page.locator('[data-route="matched"] [data-count]')).toBeVisible();
+  await expect(page.locator('#sidebar')).toHaveCSS('position', 'fixed');
+  await expect(page.locator('.topbar')).toHaveCSS('position', 'fixed');
+  await page.locator('#menu-button').click();
+  await page.locator('#main-content').evaluate(host => {
+    host.innerHTML = `<label>Test options<select aria-label="Test options">
+      ${Array.from({ length: 8 }, (_, index) => `<option>Option ${index + 1}</option>`).join('')}
+    </select></label>`;
+  });
+  const control = page.getByRole('combobox', { name: 'Test options' });
+  await expect(control).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Search test options' })).toBeHidden();
+  await control.click();
+  const search = page.getByRole('searchbox', { name: 'Search test options' });
+  await expect(search).toBeVisible();
+  await search.fill('Option 7');
+  const options = page.getByRole('listbox', { name: 'Test options' }).getByRole('option');
+  await expect(options).toHaveCount(1);
+  await options.first().click();
+  await expect(control).toContainText('Option 7');
+
+  await page.locator('#sidebar a[href="#/manual"]').click();
+  await expect(page.getByRole('heading', { name: 'User Manual', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'User Manual table of contents' })).toBeVisible();
+  const importSection = page.locator('.manual-toc a').filter({ hasText: '6. Importing source files' }).first();
+  await importSection.click();
+  await expect(page).toHaveURL(/#\/manual\/manual-6-importing-source-files$/);
+  await expect(page.locator('#manual-6-importing-source-files')).toBeInViewport();
+  await expect(importSection).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('.manual-toc')).toBeInViewport();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.reload();
+  await expect(page.locator('.manual-toc')).not.toHaveAttribute('open', '');
+  await expect(page.locator('.manual-toc')).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('.manual-toc summary').click();
+  await expect(page.getByRole('navigation', { name: 'User Manual table of contents' })).toBeVisible();
+});
+
 async function workbookBytes(kind, manualMatch = false) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Synthetic');
@@ -51,6 +102,12 @@ test('synthetic import, mobile navigation, privacy, and offline release flow', a
   await page.getByRole('link', { name: 'Enrollment Summary Report', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Valid' })).toContainText('Last refreshed');
   await expect(page.locator('#main-content')).toBeFocused();
+  await page.getByRole('link', { name: 'Facility Breakdown', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Top facilities' })).toBeVisible();
+  await expect(page.locator('.facility-class-legend .class-badge')).toHaveText(['Class A', 'Class B', 'Class C']);
+  await expect(page.locator('.bar-chart')).toHaveJSProperty('scrollWidth',
+    await page.locator('.bar-chart').evaluate(node => node.clientWidth));
+  await page.getByRole('link', { name: 'Enrollment Summary Report', exact: true }).click();
 
   for (const width of [320, 360, 639]) {
     await page.setViewportSize({ width, height: 800 });
@@ -97,6 +154,14 @@ test('manually confirms a suggested match and persists it', async ({ page }) => 
   }
   await page.getByRole('button', { name: 'Process' }).click();
   await expect(page.locator('#process-title')).toHaveText('Import complete · reconciliation passed');
+
+  await page.locator('#sidebar a[href="#/not-in-yakap"]').click();
+  await page.locator('#not-yakap-table tbody [data-table-row]').click();
+  await page.getByRole('button', { name: 'Link manually', exact: true }).click();
+  const manualDialog = page.getByRole('dialog');
+  await expect(manualDialog.getByRole('heading', { name: 'Compare and link manually' })).toBeVisible();
+  await expect(manualDialog.locator('select[name="yakapId"]')).toContainText('SAMPLE');
+  await manualDialog.getByRole('button', { name: 'Cancel' }).click();
 
   await page.locator('#sidebar a[href="#/not-in-alpha"]').click();
   await page.getByRole('button', { name: 'Bulk review' }).click();
@@ -154,11 +219,15 @@ test('adds an unmatched registration from the Dependents module', async ({ page 
   await page.getByRole('button', { name: 'Add dependent' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Add as Dependent' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Review the YAKAP registration' })).toBeVisible();
+  await expect(dialog.getByText('No surname-based suggestions.')).toBeVisible();
+  await dialog.getByLabel('Search principals by badge, name or Sub Unit').fill('000001');
   await dialog.locator('select[name="principalAlphaId"]').selectOption('a:2');
+  await expect(dialog.locator('.principal-preview')).toContainText('No confirmed YAKAP match');
   await dialog.locator('select[name="relationship"]').selectOption('child');
   await dialog.getByLabel('Reviewer name (2–60 characters)').fill('Synthetic Reviewer');
-  await dialog.getByLabel('I verified this person is a dependent of the selected personnel').check();
-  await dialog.getByRole('button', { name: 'Confirm' }).click();
+  await dialog.getByLabel('I verified this person is a dependent of the selected principal').check();
+  await dialog.getByRole('button', { name: 'Add dependent' }).click();
   await expect(page.getByText('Dependent added.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'No dependents recorded' })).toHaveCount(0);
   expect(errors).toEqual([]);

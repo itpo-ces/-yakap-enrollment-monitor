@@ -4,17 +4,22 @@ import {
   comparableSnapshot, copyDatasetConfiguration, datasetStorageSize, deleteDataset, duplicateDataset,
   getDatasetBundle
 } from '../storage/workspace.js';
-
 let activeDatabase;
 let knownDatasets = [];
-
+const figureLabels = {
+  C: 'PRO enrolled',
+  D: 'Other facilities enrolled',
+  E: 'Total enrolled',
+  F: 'Enrollment rate',
+  G: 'Variance',
+  H: 'Variance rate'
+};
 export async function initDatasets(database) {
   activeDatabase = database;
   knownDatasets = await listDatasets(database);
   bindDatasetActions();
   updateStorageSizes();
 }
-
 function today() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -44,7 +49,6 @@ export async function openDatasetDialog(existing = null, mode = 'create') {
     submitDatasetForm(event, existing, mode));
   dialog.querySelector('[name="unit"]').focus();
 }
-
 async function submitDatasetForm(event, existing, mode) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -90,16 +94,18 @@ export function datasetPage(datasets) {
     <button class="button primary" data-new-dataset>New dataset</button></div></div>
     <div class="dataset-grid">${datasets.map(datasetCard).join('')}</div>`;
 }
-
 function datasetCard(dataset) {
   const kpi = dataset.kpi || {};
+  const enrollmentRate = kpi.enrolledPercent ?? formatPercent(kpi.F);
   return `<article class="card dataset-card" data-dataset-card="${escapeHtml(dataset.datasetId)}">
     <div class="card-heading"><div><h2>${escapeHtml(dataset.unit)}</h2>
     <p class="muted">${formatPeriod(dataset.periodDate).full}</p></div>
     <span class="status">${dataset.archived ? 'Archived' : kpi.status || 'Local'}</span></div>
-    <dl class="dataset-kpis"><div><dt>C / D</dt><dd>${kpi.C ?? '—'} / ${kpi.D ?? '—'}</dd></div>
-    <div><dt>E</dt><dd>${kpi.E ?? kpi.records ?? '—'}</dd></div><div><dt>F</dt><dd>${kpi.enrolledPercent ?? '—'}</dd></div>
-    <div><dt>G</dt><dd>${kpi.G ?? '—'}</dd></div><div><dt>H</dt><dd>${kpi.H === undefined ? '—' : `${kpi.H}%`}</dd></div></dl>
+    <dl class="dataset-kpis"><div><dt>PRO / Other</dt><dd>${kpi.C ?? '—'} / ${kpi.D ?? '—'}</dd></div>
+    <div><dt>${figureLabels.E}</dt><dd>${kpi.E ?? kpi.records ?? '—'}</dd></div>
+    <div><dt>${figureLabels.F}</dt><dd>${enrollmentRate}</dd></div>
+    <div><dt>${figureLabels.G}</dt><dd>${kpi.G ?? '—'}</dd></div>
+    <div><dt>${figureLabels.H}</dt><dd>${formatPercent(kpi.H)}</dd></div></dl>
     <p class="muted dataset-dates">Created ${formatStamp(dataset.createdAt)} · Updated ${formatStamp(dataset.updatedAt)}
       <span data-storage-size>Calculating size…</span></p>
     <div class="actions wrap"><button class="button primary" data-dataset-action="open">Open</button>
@@ -166,10 +172,10 @@ function comparisonMarkup(left, right) {
   return `<div class="stack"><h2>${escapeHtml(left.unit)} comparison</h2>
     <div class="comparison-grid">${[left, right].map(item => `<section class="card"><h3>${escapeHtml(item.period)}</h3>
     <p>${escapeHtml(item.status)}${item.refreshedAt ? ` · ${formatStamp(item.refreshedAt)}` : ''}</p>
-    <dl class="comparison-list">${['C', 'D', 'E', 'F', 'G', 'H'].map(key => `<div><dt>${key}</dt><dd>
-    ${item.figures[key] ?? '—'}</dd></div>`).join('')}</dl></section>`).join('')}</div>
+    <dl class="comparison-list">${['C', 'D', 'E', 'F', 'G', 'H'].map(key => `<div><dt>${figureLabels[key]}</dt><dd>
+    ${formatFigure(key, item.figures[key])}</dd></div>`).join('')}</dl></section>`).join('')}</div>
     <section class="card"><h3>Change (second − first)</h3><dl class="comparison-list">${['C', 'D', 'E', 'F', 'G', 'H']
-      .map(key => `<div><dt>${key}</dt><dd>${delta(left.figures[key], right.figures[key])}</dd></div>`).join('')}</dl></section>
+      .map(key => `<div><dt>${figureLabels[key]}</dt><dd>${delta(left.figures[key], right.figures[key], key)}</dd></div>`).join('')}</dl></section>
     <div class="actions"><form method="dialog"><button class="button primary">Close</button></form></div></div>`;
 }
 
@@ -205,10 +211,19 @@ async function updateStorageSizes() {
   }
 }
 
-function delta(left, right) {
+function delta(left, right, key = '') {
   if (!Number.isFinite(Number(left)) || !Number.isFinite(Number(right))) return '—';
   const value = Math.round((Number(right) - Number(left)) * 100) / 100;
-  return `${value > 0 ? '+' : ''}${value}`;
+  const suffix = key === 'F' || key === 'H' ? ' pp' : '';
+  return `${value > 0 ? '+' : ''}${value}${suffix}`;
+}
+
+function formatFigure(key, value) {
+  return key === 'F' || key === 'H' ? formatPercent(value) : value ?? '—';
+}
+
+function formatPercent(value) {
+  return value === undefined || value === null ? '—' : `${value}%`;
 }
 
 function formatStamp(value) {

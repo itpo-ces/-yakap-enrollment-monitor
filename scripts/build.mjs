@@ -22,7 +22,9 @@ const modules = [
   'src/modules/view-model.js',
   'src/modules/table-view.js',
   'src/modules/decision-ui.js',
+  'src/modules/dependent-dialog-ui.js',
   'src/modules/manual-resolution.js',
+  'src/modules/dependent-resolution.js',
   'src/modules/facility-resolution.js',
   'src/modules/resolution.js',
   'src/modules/summary.js',
@@ -35,7 +37,9 @@ const modules = [
   'src/modules/export.js',
   'src/modules/export-ui.js',
   'src/modules/settings.js',
+  'src/modules/manual.js',
   'src/app/pwa-updates.js',
+  'src/app/select-search.js',
   'src/app/shell.js',
   'src/app/app.js'
 ];
@@ -44,12 +48,13 @@ async function source(path) {
   return readFile(resolve(root, path), 'utf8');
 }
 
-const [template, vendor, exceljs, tokens, styles, ...javascript] = await Promise.all([
+const [template, vendor, exceljs, tokens, styles, userManual, ...javascript] = await Promise.all([
   source('src/template.html'),
   source('vendor/xlsx.full.min.js'),
   source('node_modules/exceljs/dist/exceljs.min.js'),
   source('src/ui/tokens.css'),
   source('src/ui/app.css'),
+  source('docs/user_manual.md'),
   ...modules.map(source)
 ]);
 
@@ -60,7 +65,7 @@ const inlineScript = javascript.map(code => code
 const bundle = template
   .replace('/*__CSS__*/', () => `${tokens}\n${styles}`)
   .replace('/*__VENDOR__*/', () => `\n${vendor.replace(/<\/script/gi, '<\\/script')}\n${exceljs.replace(/<\/script/gi, '<\\/script')}\n`)
-  .replace('/*__JS__*/', () => `\n'use strict';\n${inlineScript}\n`);
+  .replace('/*__JS__*/', () => `\n'use strict';\nglobalThis.__YEM_USER_MANUAL__ = ${JSON.stringify(userManual)};\n${inlineScript}\n`);
 const buildId = createHash('sha256').update(bundle).digest('hex').slice(0, 12);
 const serviceWorker = (await source('src/pwa/sw.js')).replace('__BUILD_ID__', buildId);
 const output = resolve(root, 'dist');

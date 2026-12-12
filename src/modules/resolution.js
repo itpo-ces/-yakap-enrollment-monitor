@@ -1,8 +1,9 @@
 import { getAppSetting } from '../storage/database.js';
 import { rejectCandidate, removeDependent, removeMatch } from '../storage/decisions.js';
 import { changed, formDialog, reviewFields } from './decision-ui.js';
+import { openDependentDialog } from './dependent-resolution.js';
 import { openBulkFacilityDialog, openFacilityDialog, refreshReport } from './facility-resolution.js';
-import { openBulkMatchDialog, openDependentDialog, openMatchDialog } from './manual-resolution.js';
+import { openBulkMatchDialog, openMatchDialog } from './manual-resolution.js';
 
 export function initResolutionActions(route, model, context) {
   getAppSetting(context.database, 'reviewerName').then(reviewerName => {
@@ -29,8 +30,7 @@ async function dispatchAction(route, model, context, button) {
   } else if (action === 'bulk-match') {
     await openBulkMatchDialog(context);
   } else if (action === 'link-yakap') {
-    const record = model.notInYakap.find(item => item.id === button.dataset.alphaId);
-    await openMatchDialog(context, record?.possibleMatches[0]?.yakapId || '', button.dataset.alphaId);
+    await openMatchDialog(context, '', button.dataset.alphaId);
   } else if (action === 'reject-match' || action === 'remove-match') {
     await reviewerAction(action === 'reject-match' ? 'Reject possible match' : 'Remove from matched',
       context, button.dataset.yakapId, button.dataset.alphaId || '', action);

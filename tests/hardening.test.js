@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { renderManualMarkdown } from '../src/modules/manual.js';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
@@ -38,5 +39,42 @@ test('release shell blocks outbound connections and service worker is versioned 
   assert.match(template, /connect-src 'none'/);
   assert.doesNotMatch(template, /https?:\/\/|<script[^>]+src=/i);
   assert.match(serviceWorker, /__BUILD_ID__/);
+  assert.match(serviceWorker, /event\.waitUntil\(self\.skipWaiting\(\)/);
+  assert.match(serviceWorker, /client\.navigate\(client\.url\)/);
   assert.match(build, /createHash\('sha256'\)/);
+});
+
+test('user manual is included from the Markdown source at build time', async () => {
+  const [manual, build, router] = await Promise.all([
+    read('docs/user_manual.md'), read('scripts/build.mjs'), read('src/app/router.js')
+  ]);
+  assert.match(manual, /^# YAKAP Enrollment Monitor User Manual/m);
+  assert.match(build, /docs\/user_manual\.md/);
+  assert.match(build, /__YEM_USER_MANUAL__/);
+  assert.match(router, /\['manual', 'User Manual'\]/);
+});
+
+test('manual renderer creates nested anchors and escapes unsafe HTML', () => {
+  const rendered = renderManualMarkdown([
+    '# Manual',
+    '',
+    '## First section',
+    '',
+    'Text with **bold**, `code`, and <script>alert(1)</script>.',
+    '',
+    '### Nested section',
+    '',
+    '| Item | Value |',
+    '|---|---|',
+    '| One | Two |'
+  ].join('\n'));
+  assert.deepEqual(rendered.headings.map(item => [item.level, item.id]), [
+    [1, 'manual-manual'], [2, 'manual-first-section'], [3, 'manual-nested-section']
+  ]);
+  assert.match(rendered.html, /id="manual-first-section"/);
+  assert.match(rendered.html, /<strong>bold<\/strong>/);
+  assert.match(rendered.html, /<code>code<\/code>/);
+  assert.match(rendered.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(rendered.html, /<script>/);
+  assert.match(rendered.html, /<table>/);
 });

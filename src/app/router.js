@@ -8,10 +8,16 @@ export const routes = [
   ['dependents', 'Dependents'],
   ['facilities', 'Facility Breakdown'],
   ['validation', 'Data Validation'],
-  ['settings', 'Settings']
+  ['settings', 'Settings'],
+  ['manual', 'User Manual']
 ];
 
 export function parseRoute(hash) {
-  const route = String(hash || '').replace(/^#\//, '');
+  const route = String(hash || '').replace(/^#\//, '').split('/')[0];
   return routes.some(([id]) => id === route) ? route : 'import';
+}
+
+export function parseManualSection(hash) {
+  const match = String(hash || '').match(/^#\/manual\/([^/?]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
 }

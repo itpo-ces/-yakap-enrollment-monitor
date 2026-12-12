@@ -1,4 +1,4 @@
-import { parseRoute, routes } from './router.js';
+import { parseManualSection, parseRoute, routes } from './router.js';
 import { applyTheme, currentTheme } from './theme.js';
 import { formatPeriod, normalizeDataset } from './dataset-utils.js';
 import { createDataset, getAppSetting, getDataset, getProcessedData, listDatasets, openDatabase, setAppSetting } from '../storage/database.js';
@@ -16,6 +16,8 @@ import { createReportState } from '../engine/report-state.js';
 import { initExports } from '../modules/export-ui.js';
 import { initSettings, settingsPage } from '../modules/settings.js';
 import { registerUpdates } from './pwa-updates.js';
+import { observeSelectSearch } from './select-search.js';
+import { initManual, manualPage } from '../modules/manual.js';
 
 let database;
 let datasets = [];
@@ -28,6 +30,7 @@ async function startApp() {
     datasets = await listDatasets(database);
     initDatasets(database);
     document.querySelector('#app').innerHTML = shellMarkup();
+    observeSelectSearch(document.querySelector('#app'));
     bindShell();
     activeDatasetId = await chooseActiveDataset();
     render();
@@ -55,13 +58,20 @@ async function refreshDatasets(nextId, preserveContent = false) {
 }
 
 function bindShell() {
+  setSidebarCollapsed(localStorage.getItem('yem:sidebar-collapsed') === 'yes');
+  window.addEventListener('resize', syncMenuButton);
   document.querySelector('#theme-select').value = applyTheme(currentTheme());
   document.querySelector('#theme-select').addEventListener('change', event => applyTheme(event.target.value));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (currentTheme() === 'auto') applyTheme('auto');
   });
   document.querySelector('#menu-button').addEventListener('click', () => {
-    setMenuOpen(!document.querySelector('#sidebar').classList.contains('open'));
+    if (matchMedia('(max-width: 639px)').matches) {
+      setMenuOpen(!document.querySelector('#sidebar').classList.contains('open'));
+    } else {
+      const shell = document.querySelector('.app-shell');
+      setSidebarCollapsed(!shell.classList.contains('sidebar-collapsed'));
+    }
   });
   document.querySelector('#refresh-report').addEventListener('click', async () => {
     if (!activeDatasetId) return;
@@ -83,7 +93,6 @@ function bindShell() {
     await setAppSetting(database, 'lastDatasetId', activeDatasetId);
     render();
   });
-  document.querySelector('#dataset-search').addEventListener('input', filterDatasetSwitcher);
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-new-dataset]');
     if (button) openDatasetDialog();
@@ -93,12 +102,13 @@ function bindShell() {
       setAppSetting(database, 'lastDatasetId', activeDatasetId);
       location.hash = '#/import';
     }
-    if (event.target.closest('[data-route]')) setMenuOpen(false);
+    if (event.target.closest('[data-route]') && matchMedia('(max-width: 639px)').matches) setMenuOpen(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') setMenuOpen(false);
+    if (event.key === 'Escape' && matchMedia('(max-width: 639px)').matches) setMenuOpen(false);
   });
   window.addEventListener('hashchange', () => render(true));
+  window.addEventListener('popstate', () => render(true));
   window.addEventListener('dataset-changed', event => {
     const detail = typeof event.detail === 'object' ? event.detail : { datasetId: event.detail };
     refreshDatasets(detail.datasetId, Boolean(detail.preserveContent));
@@ -146,6 +156,12 @@ async function render(focusContent = false) {
   const sequence = ++renderSequence;
   const route = parseRoute(location.hash);
   const dataset = datasets.find(item => item.datasetId === activeDatasetId);
+  const routeInfo = routes.find(([id]) => id === route);
+  document.querySelector('#current-page-title').textContent = route === 'summary' ? 'Dashboard' : routeInfo?.[1] || 'Dashboard';
+  document.querySelector('#current-page-unit').textContent = dataset
+    ? `${dataset.unit} · ${formatPeriod(dataset.periodDate).short}` : 'Local workspace';
+  document.querySelector('#topbar-page-icon').innerHTML =
+    document.querySelector(`[data-route="${route}"] .nav-icon`)?.innerHTML || '';
   document.querySelectorAll('[data-route], .bottom-nav a').forEach(link => {
     const active = parseRoute(link.getAttribute('href')) === route;
     link.classList.toggle('active', active);
@@ -156,6 +172,7 @@ async function render(focusContent = false) {
   main.setAttribute('aria-busy', 'true');
   if (route === 'datasets') main.innerHTML = datasetPage(datasets);
   else if (route === 'import' && dataset) main.innerHTML = importPage(dataset);
+  else if (route === 'manual') main.innerHTML = manualPage();
   else if (route === 'settings') {
     const data = dataset ? await getProcessedData(database, dataset.datasetId) : { facilityRules: [] };
     main.innerHTML = await settingsPage(dataset, { database, data });
@@ -181,29 +198,42 @@ async function render(focusContent = false) {
   main.removeAttribute('aria-busy');
   if (route === 'import' && dataset) initImport(database, dataset);
   if (route === 'datasets') initDatasets(database);
+  if (route === 'manual') initManual(parseManualSection(location.hash));
   const switcher = document.querySelector('#dataset-switcher');
   switcher.innerHTML = datasets.length
     ? datasets.map(item => `<option value="${item.datasetId}" data-search="${escapeAttribute(`${item.unit} ${item.periodDate}`)}">${item.unit} · ${formatPeriod(item.periodDate).short}</option>`).join('')
     : '<option value="">No dataset selected</option>';
   switcher.value = activeDatasetId;
-  const search = document.querySelector('#dataset-search');
-  search.hidden = datasets.length < 8;
   if (!location.hash) location.replace('#/datasets');
-  if (focusContent) main.focus({ preventScroll: true });
+  if (focusContent) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    main.focus({ preventScroll: true });
+  }
 }
 
 function setMenuOpen(open) {
   const sidebar = document.querySelector('#sidebar');
-  const button = document.querySelector('#menu-button');
   sidebar.classList.toggle('open', open);
-  button.setAttribute('aria-expanded', String(open));
-  button.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  syncMenuButton();
 }
 
-function filterDatasetSwitcher(event) {
-  const needle = String(event.target.value || '').trim().toLowerCase();
-  const options = [...document.querySelector('#dataset-switcher').options];
-  options.forEach(option => { option.hidden = !option.dataset.search?.toLowerCase().includes(needle); });
+function setSidebarCollapsed(collapsed) {
+  document.querySelector('.app-shell').classList.toggle('sidebar-collapsed', collapsed);
+  localStorage.setItem('yem:sidebar-collapsed', collapsed ? 'yes' : 'no');
+  syncMenuButton();
+}
+
+function syncMenuButton() {
+  const button = document.querySelector('#menu-button');
+  if (!button) return;
+  const mobile = matchMedia('(max-width: 639px)').matches;
+  const expanded = mobile
+    ? document.querySelector('#sidebar').classList.contains('open')
+    : !document.querySelector('.app-shell').classList.contains('sidebar-collapsed');
+  button.setAttribute('aria-expanded', String(expanded));
+  button.setAttribute('aria-label', mobile
+    ? expanded ? 'Close navigation' : 'Open navigation'
+    : expanded ? 'Collapse sidebar' : 'Expand sidebar');
 }
 
 function escapeAttribute(value) {

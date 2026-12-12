@@ -26,17 +26,35 @@ export function mountVirtualTable(host, config) {
     const column = config.columns.find(item => item.key === key);
     const values = [...new Set(config.rows.map(row => displayValue(row, column)).filter(Boolean))]
       .sort((left, right) => left.localeCompare(right));
-    return `<label class="table-filter"><span>${escapeHtml(column.label)}</span><select data-filter="${escapeHtml(key)}">
+    const wide = ['issueType', 'municipality', 'province', 'reviewedBy', 'subUnit'].includes(key);
+    return `<label class="table-filter${wide ? ' table-filter-wide' : ''}"><span>${escapeHtml(column.label)}</span><select data-filter="${escapeHtml(key)}">
       <option value="">All</option>${values.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')}</select></label>`;
   }).join('');
-  host.innerHTML = `<div class="table-toolbar"><label class="table-search"><span class="sr-only">Search ${escapeHtml(config.label)}</span>
-    <input type="search" data-table-search placeholder="Search ${escapeHtml(config.label)}"></label>${filterControls}
+  host.innerHTML = `<div class="table-toolbar"><div class="table-toolbar-primary"><label class="table-search">
+    <span class="sr-only">Search ${escapeHtml(config.label)}</span><input type="search" data-table-search
+    placeholder="Search ${escapeHtml(config.label)}"></label><div class="table-toolbar-actions">
     <button class="button compact ghost" type="button" data-density>Compact density</button>
     <details class="column-picker"><summary class="button compact ghost">Columns</summary><div class="column-options">
       ${config.columns.map(column => `<label><input type="checkbox" data-column="${escapeHtml(column.key)}"${state.hidden.has(column.key) ? '' : ' checked'}>
-      <span>${escapeHtml(column.label)}</span></label>`).join('')}</div></details></div>
+      <span>${escapeHtml(column.label)}</span></label>`).join('')}</div></details></div></div>
+    <details class="table-filter-panel"${filterControls ? '' : ' hidden'}><summary><span>Filters</span>
+      <span class="filter-status" data-filter-status>All records</span></summary><div class="table-filter-grid">${filterControls}
+      <button class="button compact ghost reset-filters" type="button" data-reset-filters disabled>Reset filters</button></div></details></div>
     <div class="virtual-table-shell" tabindex="0" aria-label="${escapeHtml(config.label)}"><div class="virtual-table-sizer"></div></div>`;
   const shell = host.querySelector('.virtual-table-shell');
+  const filterPanel = host.querySelector('.table-filter-panel');
+  const resetFilters = host.querySelector('[data-reset-filters]');
+  const mobileFilters = matchMedia('(max-width: 639px)');
+  const syncFilterPanel = () => { if (filterControls) filterPanel.open = !mobileFilters.matches; };
+  syncFilterPanel();
+  mobileFilters.addEventListener('change', syncFilterPanel);
+  const updateFilterStatus = () => {
+    const active = Object.values(state.filters).filter(Boolean).length;
+    host.querySelector('[data-filter-status]').textContent = active
+      ? `${active} active ${active === 1 ? 'filter' : 'filters'}`
+      : 'All records';
+    resetFilters.disabled = !active;
+  };
   const rowsForView = () => {
     const filtered = filterRows(config.rows, state.query, state.filters);
     if (!state.sort) return filtered;
@@ -72,8 +90,15 @@ export function mountVirtualTable(host, config) {
     state.query = event.target.value; shell.scrollTop = 0; render();
   });
   host.querySelectorAll('[data-filter]').forEach(select => select.addEventListener('change', event => {
-    state.filters[event.target.dataset.filter] = event.target.value; shell.scrollTop = 0; render();
+    state.filters[event.target.dataset.filter] = event.target.value; shell.scrollTop = 0; updateFilterStatus(); render();
   }));
+  resetFilters.addEventListener('click', () => {
+    state.filters = {};
+    host.querySelectorAll('[data-filter]').forEach(select => { select.value = ''; });
+    shell.scrollTop = 0;
+    updateFilterStatus();
+    render();
+  });
   host.querySelector('[data-density]').addEventListener('click', event => {
     state.density = state.density === 'compact' ? 'comfortable' : 'compact';
     event.target.textContent = state.density === 'compact' ? 'Comfortable density' : 'Compact density';

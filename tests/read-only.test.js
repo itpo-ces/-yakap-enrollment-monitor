@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alternateEnrollment, createReadOnlyViewModel, filterRows, issueSummary } from '../src/modules/view-model.js';
 import { facilitiesPage } from '../src/modules/facilities.js';
+import { datasetPage } from '../src/modules/datasets.js';
 import { matchedPage, notInAlphaPage, notInYakapPage } from '../src/modules/personnel.js';
 import { summaryPage } from '../src/modules/summary.js';
 import { validationPage } from '../src/modules/validation.js';
@@ -78,5 +79,20 @@ test('renders every P2 module from a synthetic reconciled snapshot', () => {
   assert.ok(pages.every(page => page.includes('<h1>')));
   assert.match(pages[0], /✓ Valid/);
   assert.match(pages[4], /✓ Reconciled/);
+  assert.match(pages[4], /class="class-badge class-a">Class A/);
+  assert.match(pages[4], /facility-class-legend/);
+  assert.match(pages[4], /Class A/);
   assert.match(pages[5], /✓ Reconciled/);
+});
+
+test('labels dataset metrics in plain language', () => {
+  const page = datasetPage([{
+    datasetId: 'synthetic', unit: 'PRO 11', periodDate: '2026-12-12', createdAt: '2026-12-12',
+    updatedAt: '2026-12-12', kpi: { C: 2695, D: 5599, E: 8294, F: 81.27, G: 1912, H: 18.73 }
+  }]);
+  assert.match(page, /PRO \/ Other/);
+  assert.match(page, /Total enrolled/);
+  assert.match(page, /Enrollment rate/);
+  assert.match(page, /Variance rate/);
+  assert.doesNotMatch(page, /<dt>[C-H]<\/dt>/);
 });

@@ -41,3 +41,17 @@ Mark a phase DONE only when its "Done when" in docs/PHASE-MAP.md passes.
 - CI fix: Prevented mobile summary heading and report grid overflow; synthetic release E2E, unit tests, build, and data guard pass.
 - Manual resolution fix: Passed the current report model to decision actions; synthetic manual-match E2E, unit tests, and build pass. Existing release E2E fails the mobile print-button viewport assertion.
 - Dependents fix: Added a browser regression for the module-level Add dependent flow; it passes with 30 unit tests, build, and guard:data.
+- Dependents UX: Guided the Add as Dependent dialog through live registration, principal and verification review; added searchable fallback, suggestion reasons, principal context, conflict blocking and responsive sticky actions.
+- UX hardening: Added embedded search to every generated dropdown with 8+ options, including dataset, filter, import mapping, and resolution lists.
+- Manual resolution UX: Distinguished suggested matching from manual Alpha-side linking; manual linking now requires selecting an unmatched YAKAP registration.
+- UI refresh: Restyled the shared shell, navigation, dashboard cards, and dark theme with the specified teal-green palette while preserving existing routes and actions.
+- UI shell refinement: Added a top-bar sidebar toggle, fixed sidebar/top-bar positioning, compact icon-rail mode, and persistent count badges.
+- UI shell fix: Compact mobile navigation no longer widens the page; update activation now provides progress and retry feedback.
+- UI overflow fix: Mid-desktop header controls and long sidebar labels no longer create internal horizontal scroll; service-worker activation explicitly reloads open app clients.
+- Reference UI alignment: Restored the exact teal-green dark palette from the visual spec, with consistent line icons and wrapped labels without ellipses.
+- Table filter UX: Rebalanced all report filter toolbars with prioritized search/actions, proportional field grids, active-filter status, reset controls, and collapsed mobile filters.
+- Dataset UX: Replaced C–H dataset and comparison abbreviations with readable metric cards on one compact, scroll-safe row; tests, build, and data guard pass.
+- Facility UI: Added persistent Class A/B/C indicators, rebuilt the Top facilities card, and extended the facility table viewport to show about 20 rows without stretching the card; tests pass.
+- Documentation: Added the comprehensive current-app user manual at docs/user_manual.md.
+- User Manual UI: Integrated the Markdown source into a responsive sidebar route with a generated, active-section TOC, deep links, and safe rendering.
+- User Manual TOC: Kept the documentation TOC sticky and independently scrollable across deep links and long-page navigation on desktop and mobile.
