@@ -51,8 +51,13 @@ test('synthetic import, mobile navigation, privacy, and offline release flow', a
   await expect(page.getByRole('status').filter({ hasText: 'Valid' })).toContainText('Last refreshed');
   await expect(page.locator('#main-content')).toBeFocused();
 
+  for (const width of [320, 360, 639]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('#print-summary')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.summary-layout .table-scroll')).toBeVisible();
+  }
   await page.setViewportSize({ width: 360, height: 800 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const menu = page.locator('#menu-button');
   await menu.click();
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
