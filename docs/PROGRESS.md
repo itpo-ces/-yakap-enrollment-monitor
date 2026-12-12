@@ -37,3 +37,4 @@ Mark a phase DONE only when its "Done when" in docs/PHASE-MAP.md passes.
 - P1 performance fix: Indexed exact/fuzzy candidate lookups avoid repeated full-list scans; worker progress advances during matching.
 - P1 performance validation: 10,206 Alpha + 14,103 YAKAP synthetic records matched in ~3.9s; 30 unit tests and Playwright E2E pass.
 - 2026-12-11 privacy-safe verification: guard:data, 30 unit tests, production build, and synthetic Playwright E2E pass; no local-data files were accessed.
+- CI fix: Re-enabled Playwright Chromium installation before E2E; local full verification blocked by uncached dependencies.
