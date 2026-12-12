@@ -39,3 +39,5 @@ Mark a phase DONE only when its "Done when" in docs/PHASE-MAP.md passes.
 - 2026-12-11 privacy-safe verification: guard:data, 30 unit tests, production build, and synthetic Playwright E2E pass; no local-data files were accessed.
 - CI fix: Re-enabled Playwright Chromium installation before E2E; local full verification blocked by uncached dependencies.
 - CI fix: Prevented mobile summary heading and report grid overflow; synthetic release E2E, unit tests, build, and data guard pass.
+- Manual resolution fix: Passed the current report model to decision actions; synthetic manual-match E2E, unit tests, and build pass. Existing release E2E fails the mobile print-button viewport assertion.
+- Dependents fix: Added a browser regression for the module-level Add dependent flow; it passes with 30 unit tests, build, and guard:data.

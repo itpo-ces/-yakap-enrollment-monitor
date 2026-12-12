@@ -11,7 +11,7 @@ export function initResolutionActions(route, model, context) {
   document.querySelector('#main-content').onclick = event => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
-    dispatchAction(route, model, { ...context, reviewerName: context.reviewerName || '' }, button).catch(error => {
+    dispatchAction(route, model, { ...context, model, reviewerName: context.reviewerName || '' }, button).catch(error => {
       changed(context.dataset.datasetId);
       const notice = document.createElement('div');
       notice.className = 'toast';
