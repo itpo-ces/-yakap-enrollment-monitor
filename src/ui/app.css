@@ -377,7 +377,8 @@ dialog::backdrop { background: rgba(3, 18, 16, .55); backdrop-filter: blur(3px);
   .page-heading .button { flex: 0 0 auto; }
   .form-grid, .import-grid, .mapping-grid { grid-template-columns: 1fr; }
   .settings-grid { grid-template-columns: 1fr; }
-  .dataset-kpis { grid-template-columns: repeat(5, minmax(100px, 1fr)); }
+  .dataset-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+  .dataset-kpis > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .report-status, .count-strip { align-items: flex-start; flex-direction: column; }
   .kpi-grid { grid-template-columns: 1fr; }
   .facility-totals { grid-template-columns: 1fr 1fr 1fr; }
