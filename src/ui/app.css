@@ -393,7 +393,7 @@ dialog::backdrop { background: rgba(3, 18, 16, .55); backdrop-filter: blur(3px);
   .record-card span { color: var(--text-muted); font-size: .75rem; }
   .record-card strong { overflow-wrap: anywhere; font-size: .875rem; }
   .table-toolbar-primary { align-items: stretch; flex-direction: column; }
-  .table-search { width: 100%; max-width: none; }
+  .table-search { flex: 0 0 auto; width: 100%; max-width: none; }
   .table-toolbar-actions { width: 100%; margin-left: 0; }
   .table-toolbar-actions > *, .table-toolbar-actions > details > summary { flex: 1; width: 100%; }
   .table-filter-panel { margin-top: 10px; }
